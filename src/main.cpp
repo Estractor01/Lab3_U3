@@ -9,11 +9,13 @@
 #define SERVO2_PIN  22
 
 // TIEMPOS
-#define TICK_ROJO      1000UL
-#define TICK_VERDE     5000UL
-#define TICK_BLUE      10000UL
-#define TICK_SERVO     15UL
+#define TICK_ROJO      1000
+#define TICK_VERDE     5000
+#define TICK_BLUE      10000
+#define TICK_SERVO     15
+#define TICK_LOOP      2000
 
+// Servos
 Servo servo1, servo2;
 
 // Contadores 
@@ -21,13 +23,20 @@ unsigned long RED_COUNT    = 0;
 unsigned long GREEN_COUNT  = 0;
 unsigned long BLUE_COUNT   = 0;
 unsigned long SERVO_COUNT  = 0;
+uint32_t loop_count = 0;
+
+int loops = 0;
 
 // Estados de los leds
 bool RED_STATE = false, GREEN_STATE = false, BLUE_STATE = false;
 
+// Variables de posición y direccion de los servos
+// Existen para guardar al momento de la ejecucion su posicion y no reescribirla
+
 int pos1 = 0, dir1 = 1;
 int pos2 = 0, dir2 = 1;
 
+// Control y escritura de leds
 void control_led(uint32_t led, bool &state, const char *name)
 {
   state = !state;
@@ -37,6 +46,8 @@ void control_led(uint32_t led, bool &state, const char *name)
   Serial.println(state ? ": ON" : ": OFF");
   
 }
+
+// Control y escritura de servos
 void control_servo(Servo Serv, int &pos, int &dir, const char *name)
 {
   if (pos == 0)
@@ -57,6 +68,7 @@ void control_servo(Servo Serv, int &pos, int &dir, const char *name)
   pos += dir;
 }
 
+// Setup de pines de leds y servos
 void setup()
 {
   Serial.begin(115200);
@@ -74,9 +86,12 @@ void setup()
   servo2.attach(SERVO2_PIN, 500, 2400);
 }
 
+// Loop principal: En lugar de delay se utiliza "millis", utilizando la cuenta de milisegundos se guarda en una variable "currentMillis" y esta la compara en relacion
+// a la cuenta del tiempo esparado para mantener estable el funcionamiento
 void loop()
 {
   unsigned long currentMillis = millis();
+  loops++;
 
   if (currentMillis - RED_COUNT >= TICK_ROJO)
   {
@@ -101,5 +116,12 @@ void loop()
     SERVO_COUNT += TICK_SERVO;
     control_servo(servo1, pos1, dir1, "1");
     control_servo(servo2, pos2, dir2, "2");
+  }
+  if (currentMillis - loop_count >= TICK_LOOP)
+  {
+    loop_count += TICK_LOOP;
+    Serial.print("Vueltas en 2 segundos:");
+    Serial.println(loops);
+    loops = 0;
   }
 }
